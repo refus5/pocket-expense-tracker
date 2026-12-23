@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="ru" data-palette="ocean">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Карманный трекер расходов</title>
+  <!-- SDK Telegram Mini Apps -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="bg-orb bg-orb--1" aria-hidden="true"></div>
+  <div class="bg-orb bg-orb--2" aria-hidden="true"></div>
+
+  <div class="shell">
+    <!-- Шапка: кнопку светлой/тёмной темы НЕ трогаем -->
+    <header class="header">
+      <div class="brand">
+        <h1 class="title">Трекер расходов</h1>
+        <p id="greeting" class="subtitle">Привет! Учитывай траты легко</p>
+      </div>
+
+      <nav class="tab-bar tab-bar--top" role="tablist" aria-label="Разделы">
+        <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="overview">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
+          </svg>
+          <span>Обзор</span>
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="limits">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/>
+          </svg>
+          <span>Лимиты</span>
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="history">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>
+          </svg>
+          <span>История</span>
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="settings">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+          <span>Настройки</span>
+        </button>
+      </nav>
+
+      <div class="header-actions">
+        <button id="themeToggleBtn" type="button" class="btn-icon-glass" title="Переключить тему" aria-label="Переключить тему">
+          <svg id="themeIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/>
+          </svg>
+        </button>
+        <button id="sendSummaryBtn" type="button" class="btn-glass-sm" title="Отправить сводку в Telegram-бота">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/>
+          </svg>
+          <span>Сводка</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Область вкладок (с поддержкой свайпов на мобильных) -->
+    <main id="swipeArea" class="tab-panels">
+      <!-- ВКЛАДКА 1: ОБЗОР (Баланс + Лимит, Форма добавления операции, Диаграмма трат) -->
+      <section id="tab-overview" class="tab-panel active" role="tabpanel">
+        <div class="period-bar" aria-label="Выбор расчётного периода">
+          <button id="prevPeriodBtn" type="button" class="period-nav-btn" aria-label="Предыдущий период">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <span id="periodLabel" class="period-label">Текущий период</span>
+          <button id="nextPeriodBtn" type="button" class="period-nav-btn" aria-label="Следующий период">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+          </button>
+        </div>
+
+        <div id="limitWarningBanner" class="limit-banner" role="alert" hidden></div>
+        <div id="nearWarningBanner" class="limit-banner limit-banner--near" role="status" hidden></div>
+
+        <div class="bento-overview">
+          <!-- Карточка чисто Баланс и Лимит периода -->
+          <section class="card summary-card bento-balance">
+            <div class="balance-row">
+              <div>
+                <span class="label">Баланс</span>
+                <div id="balanceValue" class="balance-value" title="Нажми, чтобы скрыть или показать сумму">0 ₽</div>
+              </div>
+              <button id="editBudgetBtn" type="button" class="btn-pill-soft">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+                </svg>
+                <span>Лимит</span>
+              </button>
+            </div>
+
+            <div class="budget-block">
+              <div class="budget-meta">
+                <span id="budgetLabel">Лимит периода: 15 000 ₽</span>
+                <span id="dailyLimitLabel">На день: —</span>
+              </div>
+              <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="budgetProgressTrack">
+                <div id="budgetProgressBar" class="progress-fill" style="width: 0%"></div>
+              </div>
+              <div id="budgetStatus" class="hint">Осталось 15 000 ₽</div>
+              <div id="periodInsightOverview" class="insight-pill" hidden></div>
+            </div>
+          </section>
+
+          <!-- Форма добавления операции ячейками -->
+          <section class="card form-card bento-form">
+            <div class="history-header">
+              <h2 class="section-title">Добавить операцию</h2>
+              <div class="type-toggle" role="group" aria-label="Тип операции">
+                <button type="button" class="type-btn active" data-type="expense">Расход</button>
+                <button type="button" class="type-btn" data-type="income">Доход</button>
+              </div>
+            </div>
+
+            <form id="txForm">
+              <div class="input-cells">
+                <label class="input-cell">
+                  <span id="amountCurrencyLabel" class="cell-label">Сумма (₽)</span>
+                  <input id="amountInput" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="350" required />
+                </label>
+
+                <div class="input-cell">
+                  <div class="field-row">
+                    <label for="categorySelect" class="cell-label">Категория</label>
+                    <button id="addCategoryBtn" type="button" class="btn-inline-soft">+ Своя</button>
+                  </div>
+                  <select id="categorySelect"></select>
+                </div>
+
+                <label class="input-cell">
+                  <span class="cell-label">Дата</span>
+                  <input id="dateInput" type="date" />
+                </label>
+
+                <label class="input-cell">
+                  <span class="cell-label">Комментарий <small>(по желанию)</small></span>
+                  <input id="noteInput" type="text" maxlength="60" placeholder="Кофе, проезд, стипендия…" />
+                </label>
+              </div>
+
+              <!-- Быстрые суммы и шаблоны -->
+              <div class="quick-bar" aria-label="Быстрое добавление сумм">
+                <button type="button" class="mini-chip" data-quick-add="100">+100</button>
+                <button type="button" class="mini-chip" data-quick-add="500">+500</button>
+                <button type="button" class="mini-chip" data-quick-add="1000">+1000</button>
+              </div>
+              <div id="presetTemplatesBar" class="preset-bar" aria-label="Частые траты"></div>
+
+              <button type="submit" class="btn-primary">Добавить операцию</button>
+            </form>
+          </section>
+
+          <!-- Диаграмма по тратам на первой вкладке -->
+          <section class="card chart-card bento-chart">
+            <div class="history-header" style="margin-bottom:4px;">
+              <h2 class="section-title">Диаграмма трат</h2>
+              <span class="hint" style="margin:0;">Нажми для фильтра</span>
+            </div>
+            <div class="chart-wrap">
+              <svg id="overviewChart" viewBox="0 0 180 180" width="176" height="176" aria-label="Диаграмма расходов"></svg>
+              <ul id="overviewLegend" class="legend"></ul>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ВКЛАДКА 2: ЛИМИТЫ -->
+      <section id="tab-limits" class="tab-panel" role="tabpanel" hidden>
+        <div class="bento-limits">
+          <!-- Объединённое окно: Расходы / Доходы по категориям (стрелки + свайп) -->
+          <section class="card chart-card chart-carousel" id="chartCarousel">
+            <div class="carousel-head">
+              <button id="chartPrevBtn" type="button" class="period-nav-btn carousel-arrow" aria-label="Предыдущая диаграмма">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+              </button>
+              <div class="carousel-title-wrap">
+                <h2 id="carouselChartTitle" class="section-title">Расходы по категориям</h2>
+                <button id="addIncomeCategoryBtn" type="button" class="btn-inline-soft" hidden>+ Своя категория</button>
+              </div>
+              <button id="chartNextBtn" type="button" class="period-nav-btn carousel-arrow" aria-label="Следующая диаграмма">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+              </button>
+            </div>
+
+            <div class="carousel-viewport" id="chartCarouselViewport">
+              <div class="carousel-track" id="chartCarouselTrack">
+                <div class="carousel-slide">
+                  <div class="chart-wrap">
+                    <svg id="categoryChart" viewBox="0 0 180 180" width="176" height="176" aria-label="Диаграмма расходов"></svg>
+                    <ul id="chartLegend" class="legend"></ul>
+                  </div>
+                  <div id="periodInsightLimits" class="insight-pill" style="margin-top:12px;" hidden></div>
+                </div>
+                <div class="carousel-slide">
+                  <div class="chart-wrap">
+                    <svg id="incomeChart" viewBox="0 0 180 180" width="176" height="176" aria-label="Диаграмма доходов"></svg>
+                    <ul id="incomeLegend" class="legend"></ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="carousel-dots" role="tablist" aria-label="Переключение диаграммы">
+              <button type="button" class="carousel-dot active" data-chart-slide="0" aria-label="Расходы по категориям"></button>
+              <button type="button" class="carousel-dot" data-chart-slide="1" aria-label="Доходы по категориям"></button>
+            </div>
+          </section>
+
+          <section class="card limits-card">
+            <div class="history-header">
+              <h2 class="section-title">Лимиты категорий</h2>
+              <button id="addCategoryLimitsBtn" type="button" class="btn-inline-soft">+ Своя категория</button>
+            </div>
+            <p class="hint" style="margin-top:-6px;margin-bottom:10px;">Нажми на сумму лимита в рамке, чтобы изменить её.</p>
+            <div id="categoryLimitsList" class="category-limits"></div>
+          </section>
+
+          <section class="card recurring-card bento-span-2">
+            <div class="history-header">
+              <h2 class="section-title">Регулярные траты</h2>
+              <div style="display:flex;gap:6px;">
+                <button id="addRecurringBtn" type="button" class="btn-inline-soft">+ Добавить</button>
+                <button id="applyAllRecurringBtn" type="button" class="btn-pill-soft btn-xs">Внести все</button>
+              </div>
+            </div>
+            <p class="hint" style="margin-top:-6px;margin-bottom:10px;">Подписки и обязательные платежи — добавляй одним нажатием.</p>
+            <ul id="recurringList" class="recurring-list"></ul>
+            <p id="recurringEmpty" class="hint" hidden style="margin:6px 0 0;">Шаблонов регулярных трат пока нет.</p>
+          </section>
+        </div>
+      </section>
+
+      <!-- ВКЛАДКА 3: ИСТОРИЯ -->
+      <section id="tab-history" class="tab-panel" role="tabpanel" hidden>
+        <section class="card history-card">
+          <div class="history-header">
+            <h2 class="section-title">История операций</h2>
+            <div class="filters" role="group" aria-label="Фильтр операций">
+              <button type="button" class="filter-btn active" data-filter="all">Все</button>
+              <button type="button" class="filter-btn" data-filter="expense">Расходы</button>
+              <button type="button" class="filter-btn" data-filter="income">Доходы</button>
+            </div>
+          </div>
+
+          <div class="history-tools">
+            <input id="historySearchInput" type="search" class="search-input" placeholder="Поиск по комментарию или категории…" aria-label="Поиск операций" />
+            <div id="activeCatFilterBar" class="cat-filter-bar" hidden>
+              <span id="activeCatFilterLabel">Категория: Еда</span>
+              <button id="clearCatFilterBtn" type="button" class="cat-filter-clear" aria-label="Сбросить фильтр по категории">×</button>
+            </div>
+          </div>
+
+          <div id="txGroups" class="tx-groups"></div>
+          <p id="emptyState" class="empty-state">Операций пока нет — добавь первую на вкладке «Обзор»!</p>
+
+          <div class="history-actions">
+            <button id="demoBtn" type="button" class="btn-pill-soft">Заполнить примером</button>
+            <button id="clearBtn" type="button" class="btn-pill-danger">Очистить всё</button>
+          </div>
+        </section>
+      </section>
+
+      <!-- ВКЛАДКА 4: НАСТРОЙКИ -->
+      <section id="tab-settings" class="tab-panel" role="tabpanel" hidden>
+        <div class="bento-settings">
+          <!-- 1. Цветовые темы -->
+          <section class="card settings-card">
+            <div class="history-header">
+              <h2 class="section-title">Цветовая тема</h2>
+              <button id="resetAutoThemeBtn" type="button" class="btn-inline-soft">Яркость: Авто</button>
+            </div>
+            <p class="hint" style="margin-top:-6px;margin-bottom:12px;">Каждая тема работает и в тёмном, и в светлом режиме.</p>
+
+            <div class="palette-grid" role="radiogroup" aria-label="Выбор цветовой палитры">
+              <button type="button" class="palette-card active" data-palette-pick="ocean" role="radio" aria-checked="true">
+                <span class="palette-swatches">
+                  <i style="background:#0e1621"></i>
+                  <i style="background:#6ea8e5"></i>
+                </span>
+                <span class="palette-name">Океан</span>
+              </button>
+
+              <button type="button" class="palette-card" data-palette-pick="emerald" role="radio" aria-checked="false">
+                <span class="palette-swatches">
+                  <i style="background:#0b1916"></i>
+                  <i style="background:#63caa7"></i>
+                </span>
+                <span class="palette-name">Изумруд</span>
+              </button>
+
+              <button type="button" class="palette-card" data-palette-pick="amethyst" role="radio" aria-checked="false">
+                <span class="palette-swatches">
+                  <i style="background:#141122"></i>
+                  <i style="background:#a68ef0"></i>
+                </span>
+                <span class="palette-name">Аметист</span>
+              </button>
+
+              <button type="button" class="palette-card" data-palette-pick="sunset" role="radio" aria-checked="false">
+                <span class="palette-swatches">
+                  <i style="background:#1c1316"></i>
+                  <i style="background:#eba083"></i>
+                </span>
+                <span class="palette-name">Закат</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- 2. Валюта, расчётный день и порог лимитов -->
+          <section class="card settings-card">
+            <h2 class="section-title" style="margin-bottom:12px;">Бюджет и расчёты</h2>
+
+            <!-- Валюта -->
+            <div class="setting-block">
+              <div class="setting-label">
+                <strong>Валюта счёта</strong>
+                <small>Отображается во всех карточках и сводке</small>
+              </div>
+              <div class="segmented-row" role="group" aria-label="Валюта">
+                <button type="button" class="seg-chip active" data-currency="₽">₽ RUB</button>
+                <button type="button" class="seg-chip" data-currency="$">$ USD</button>
+                <button type="button" class="seg-chip" data-currency="€">€ EUR</button>
+                <button type="button" class="seg-chip" data-currency="₸">₸ KZT</button>
+              </div>
+            </div>
+
+            <!-- Расчётный день месяца -->
+            <div class="setting-block">
+              <div class="setting-row">
+                <div class="setting-label">
+                  <strong>Расчётный день месяца</strong>
+                  <small>День стипендии или зарплаты (1–28)</small>
+                </div>
+                <input id="billingDayInput" type="number" min="1" max="28" step="1" class="setting-num-input" value="1" aria-label="Расчётный день месяца" />
+              </div>
+              <div class="quick-chips">
+                <button type="button" class="mini-chip" data-bday="1">1-е</button>
+                <button type="button" class="mini-chip" data-bday="10">10-е</button>
+                <button type="button" class="mini-chip" data-bday="15">15-е</button>
+                <button type="button" class="mini-chip" data-bday="25">25-е</button>
+              </div>
+            </div>
+
+            <!-- Раннее предупреждение о лимитах -->
+            <div class="setting-block" style="border-bottom:none;padding-bottom:0;margin-bottom:0;">
+              <label class="setting-row">
+                <span class="setting-label">
+                  <strong>Раннее предупреждение о лимите</strong>
+                  <small>Подсвечивать категорию до превышения</small>
+                </span>
+                <input id="earlyWarnToggle" type="checkbox" class="ios-switch" checked />
+              </label>
+
+              <div id="earlyWarnSliderWrap" class="slider-row">
+                <div class="row-between">
+                  <span class="cell-label">Порог предупреждения</span>
+                  <strong id="earlyWarnValueLabel" class="slider-val">80%</strong>
+                </div>
+                <input id="earlyWarnRange" type="range" min="50" max="95" step="5" value="80" />
+              </div>
+            </div>
+          </section>
+
+          <!-- 3. Приватность, вибрация и свои категории -->
+          <section class="card settings-card">
+            <h2 class="section-title" style="margin-bottom:12px;">Удобство и категории</h2>
+
+            <label class="setting-row setting-block">
+              <span class="setting-label">
+                <strong>Режим приватности (•••)</strong>
+                <small>Скрывать общий баланс (можно также тапнуть по сумме)</small>
+              </span>
+              <input id="hideBalanceToggle" type="checkbox" class="ios-switch" />
+            </label>
+
+            <label class="setting-row setting-block">
+              <span class="setting-label">
+                <strong>Вибрация в Telegram</strong>
+                <small>Тактильный отклик HapticFeedback при действиях</small>
+              </span>
+              <input id="hapticsToggle" type="checkbox" class="ios-switch" checked />
+            </label>
+
+            <div class="setting-block" style="border-bottom:none;padding-bottom:0;margin-bottom:0;">
+              <div class="history-header" style="margin-bottom:8px;">
+                <strong style="font-size:14px;">Свои категории</strong>
+                <button id="addCategorySettingsBtn" type="button" class="btn-inline-soft">+ Добавить</button>
+              </div>
+              <ul id="customCategoriesList" class="custom-cats-list"></ul>
+              <p id="customCategoriesEmpty" class="hint" style="margin:0;">Пользовательских категорий пока нет.</p>
+            </div>
+          </section>
+
+          <!-- 4. Экспорт, импорт и управление данными -->
+          <section class="card settings-card">
+            <h2 class="section-title" style="margin-bottom:6px;">Данные и резервные копии</h2>
+            <p class="hint" style="margin-top:0;margin-bottom:12px;">Сохраните копию операций в файл или выгрузите таблицу для Excel.</p>
+
+            <div class="backup-grid">
+              <button id="exportJsonBtn" type="button" class="btn-pill-soft">Экспорт JSON</button>
+              <button id="exportCsvBtn" type="button" class="btn-pill-soft">Экспорт CSV (Excel)</button>
+              <button id="importJsonBtn" type="button" class="btn-pill-soft">Импорт JSON</button>
+              <input id="importJsonInput" type="file" accept=".json,application/json" hidden />
+            </div>
+
+            <div id="backupStatusMsg" class="hint" hidden style="margin-top:8px;"></div>
+            <div id="cloudSyncStatus" class="hint" style="margin-top:6px;">Хранилище: локальное (localStorage)</div>
+
+            <div class="history-actions">
+              <button id="settingsDemoBtn" type="button" class="btn-pill-soft">Заполнить примером</button>
+              <button id="settingsClearBtn" type="button" class="btn-pill-danger">Очистить всё</button>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Мобильная плавающая нижняя панель вкладок по центру (4 вкладки) -->
+  <nav class="tab-bar tab-bar--bottom" role="tablist" aria-label="Навигация">
+    <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="overview">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
+      </svg>
+      <span>Обзор</span>
+    </button>
+    <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="limits">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/>
+      </svg>
+      <span>Лимиты</span>
+    </button>
+    <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="history">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>
+      </svg>
+      <span>История</span>
+    </button>
+    <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="settings">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+      <span>Настройки</span>
+    </button>
+  </nav>
+
+  <!-- Модальное окно: Бюджет месяца -->
+  <dialog id="budgetDialog" class="dialog">
+    <form method="dialog" id="budgetForm">
+      <h3 id="budgetModalTitle">Месячный бюджет (₽)</h3>
+      <label class="field">
+        <span>Лимит расходов на расчётный месяц</span>
+        <input id="budgetInput" type="number" min="100" step="100" inputmode="decimal" required />
+      </label>
+      <div class="dialog-actions">
+        <button type="button" id="cancelBudgetBtn" class="btn-pill-soft">Отмена</button>
+        <button type="submit" value="save" class="btn-primary btn-compact">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Модальное окно: Новая категория (авто-цвет) -->
+  <dialog id="categoryDialog" class="dialog">
+    <form method="dialog" id="categoryForm">
+      <h3>Новая категория</h3>
+      <p class="hint">Цвет подберётся автоматически из палитры.</p>
+
+      <label class="field">
+        <input id="newCategoryName" type="text" maxlength="24" placeholder="Например, Спорт или Кофе" aria-label="Название категории" required />
+      </label>
+      <div class="dialog-actions">
+        <button type="button" id="cancelCategoryBtn" class="btn-pill-soft">Отмена</button>
+        <button type="submit" value="save" class="btn-primary btn-compact">Создать</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Модальное окно: Редактирование операции -->
+  <dialog id="editTxDialog" class="dialog">
+    <form method="dialog" id="editTxForm">
+      <h3>Изменить операцию</h3>
+      <div class="type-toggle" role="group" aria-label="Тип операции" style="margin-bottom:12px;">
+        <button type="button" class="edit-type-btn type-btn active" data-edit-type="expense">Расход</button>
+        <button type="button" class="edit-type-btn type-btn" data-edit-type="income">Доход</button>
+      </div>
+      <label class="field">
+        <span>Сумма</span>
+        <input id="editTxAmount" type="number" step="0.01" min="0.01" inputmode="decimal" required />
+      </label>
+      <label class="field">
+        <span>Категория</span>
+        <select id="editTxCategory"></select>
+      </label>
+      <label class="field">
+        <span>Дата</span>
+        <input id="editTxDate" type="date" required />
+      </label>
+      <label class="field">
+        <span>Комментарий</span>
+        <input id="editTxNote" type="text" maxlength="60" placeholder="По желанию" />
+      </label>
+      <div class="dialog-actions">
+        <button type="button" id="cancelEditTxBtn" class="btn-pill-soft">Отмена</button>
+        <button type="submit" value="save" class="btn-primary btn-compact">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Модальное окно: Новая регулярная трата -->
+  <dialog id="recurringDialog" class="dialog">
+    <form method="dialog" id="recurringForm">
+      <h3>Новая регулярная трата</h3>
+      <label class="field">
+        <span>Название</span>
+        <input id="recNameInput" type="text" maxlength="28" placeholder="Например, Музыка, Зал, Интернет" required />
+      </label>
+      <label class="field">
+        <span>Сумма</span>
+        <input id="recAmountInput" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="299" required />
+      </label>
+      <label class="field">
+        <span>Категория расходов</span>
+        <select id="recCategorySelect"></select>
+      </label>
+      <div class="dialog-actions">
+        <button type="button" id="cancelRecurringBtn" class="btn-pill-soft">Отмена</button>
+        <button type="submit" value="save" class="btn-primary btn-compact">Добавить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Плавающий тост уведомлений / Undo удаления -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+    <span id="toastText"></span>
+    <button id="toastActionBtn" type="button" class="toast-action" hidden>Отменить</button>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
