@@ -1833,4 +1833,9 @@ if (tg && typeof tg.onEvent === 'function') {
 initGreeting();
 renderCategoryOptions();
 renderAll();
+// Поддержка deep-link ?tab=overview|limits|history|settings (для кнопок бота)
+try {
+  const startTab = new URLSearchParams(window.location.search).get('tab');
+  if (startTab && TAB_ORDER.includes(startTab)) switchTab(startTab);
+} catch (_) {}
 hydrateFromCloud();
